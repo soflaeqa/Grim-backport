@@ -61,6 +61,7 @@ dependencies {
     }
     implementation(libs.cloud.paper)
     implementation(libs.adventure.platform.bukkit)
+    api("net.kyori:adventure-text-serializer-gson:4.26.1")
     compileOnly(libs.grim.bukkit.internal)
 
     implementation(project(":common"))
