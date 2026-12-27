@@ -7,6 +7,7 @@ import ac.grim.grimac.utils.nmsutil.WatchableIndexUtil;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
@@ -14,6 +15,7 @@ import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.util.Vector3i;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
+import io.netty.buffer.ByteBuf;
 
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +36,12 @@ public class PacketSelfMetadataListener extends PacketListenerAbstract {
         if (event.getPacketType() == PacketType.Play.Server.ENTITY_METADATA) {
             GrimPlayer player = GrimAPI.INSTANCE.getPlayerDataManager().getPlayer(event.getUser());
             if (player == null) return;
+
+            // 1.7 uses a fixed-width entity ID. Peek before decoding unrelated items with compressed NBT.
+            if (event.getServerVersion().isOlderThan(ServerVersion.V_1_8) && event.getLastUsedWrapper() == null) {
+                ByteBuf buffer = (ByteBuf) event.getByteBuf();
+                if (buffer.readableBytes() < Integer.BYTES || buffer.getInt(buffer.readerIndex()) != player.entityID) return;
+            }
 
             WrapperPlayServerEntityMetadata entityMetadata;
             try {
